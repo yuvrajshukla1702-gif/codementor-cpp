@@ -40,7 +40,7 @@ export function FrameChart({ times, peak, budget, start, select }: Props) {
             <path d={path + " V200 H0 Z"} fill="url(#traceFill)" />
             <rect x={start * width} width={(end - start) * width} height="200" fill="var(--accent-2)" opacity=".16" />
             <path d={"M" + start * width + " 0v200 M" + end * width + " 0v200"} stroke="var(--accent-2)" />
-            <path d={path} fill="none" stroke="var(--accent)" vectorEffect="non-scaling-stroke" strokeWidth="1.8" strokeLinejoin="round" />
+            <path className="lab-wave" pathLength="1" d={path} fill="none" stroke="var(--accent)" vectorEffect="non-scaling-stroke" strokeWidth="1.8" strokeLinejoin="round" />
             <path d={"M0 " + y(budget) + " H800"} stroke="var(--warn)" vectorEffect="non-scaling-stroke" strokeDasharray="5 5" strokeWidth="1.5" />
           </svg>
           <span className="absolute size-2.5 -translate-1/2 rounded-full border-2 border-[var(--panel)] bg-[var(--accent)]"

@@ -49,6 +49,7 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
+                data-gaming-link={l.href === "/gaming" ? "" : undefined}
                 className={`relative inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-[13px] font-medium transition-colors ${
                   active
                     ? "bg-[var(--chip)] text-[var(--ink)] after:absolute after:inset-x-3 after:-bottom-[13px] after:h-px after:bg-[var(--accent)]"
@@ -56,6 +57,7 @@ export function Nav() {
                 }`}
               >
                 {l.spark && <Icon name="sparkles" size={13} className={`mr-1.5 ${active ? "text-[var(--accent)]" : "text-[var(--accent)]/80"}`} />}
+                {l.href === "/gaming" && <Icon name="gamepad" className="mr-1.5" size={17} />}
                 {l.label}
               </Link>
             );

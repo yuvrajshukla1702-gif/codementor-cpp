@@ -1,5 +1,7 @@
 # CodeMentor C++
 
+[Open the Cursor roadmap](ROADMAP.md) for setup, five hours of milestones, tests and a ready-to-use first prompt.
+
 Personal DSA + interview prep: local **C++ judge**, Easy / Medium / Best solutions, Hinglish course lessons, Code walk, LeetCode / HackerRank sync.
 
 **Live demo:** https://codementor-cpp.vercel.app · **Repo:** https://github.com/yuvrajshukla1702-gif/codementor-cpp

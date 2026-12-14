@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { analyze, demoTrace, longestRun, MAX_BYTES, readTrace, WINDOW } from "@/lib/frame-times";
+import { analyze, circuits, longestRun, MAX_BYTES, readTrace, WINDOW } from "@/lib/frame-times";
 import { FrameChart } from "./FrameChart";
+import { CircuitScene } from "./CircuitScene";
 
 function Challenge({ times, start, budget }: { times: number[]; start: number; budget: number }) {
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);
   const correct = Number(answer) === longestRun(times, budget);
   return (
-    <section className="card flex flex-col gap-4 p-5 sm:p-6">
+    <section id="lab-quest" className="card lab-quest flex flex-col gap-4 p-5 sm:p-6">
       <div className="flex items-center justify-between">
-        <span className="eyebrow !text-[var(--accent-2)]">Arrays / C++</span>
+        <span className="eyebrow !text-[var(--accent-2)]">C++ quest · Arrays</span>
         <span className="chip chip-brand">Easy</span>
       </div>
       <div>
@@ -53,23 +54,26 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
         <p className="mt-2">Har OK frame pe count badhao. Late frame aate hi count zero karo. Sabse bada count yaad rakho.</p>
       </details>
       <Link href="/practice/smooth-streak" className="btn btn-primary mt-auto w-full">
-        Solve in C++ <Icon name="arrowRight" size={16} />
+        Solve in C++
       </Link>
       <p className="-mt-2 text-center text-xs text-[var(--muted)]">The judge uses fixed examples, including the first demo run.</p>
     </section>
   );
 }
 
-const initial = { times: demoTrace, name: "Synthetic demo" };
-
 export function GamingLab() {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [trace, setTrace] = useState(initial);
+  const [selected, setSelected] = useState(0);
+  const [capture, setCapture] = useState<{times: number[]; name: string} | null>(null);
+  const [usingFile, setUsingFile] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const circuit = circuits[selected];
+  const fileTrace = usingFile ? capture : null;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState(60);
   const [start, setStart] = useState(0);
-  const { times, name } = trace;
+  const { times, name } = fileTrace ?? circuit;
   const budget = Math.floor(1e6 / target);
   const stats = useMemo(() => analyze(times), [times]);
   const late = useMemo(() => times.reduce((n, t) => n + Number(t > budget), 0), [times, budget]);
@@ -80,7 +84,8 @@ export function GamingLab() {
     setBusy(true);
     try {
       if (file.size > MAX_BYTES) throw new Error("Choose a CSV up to 5 MiB.");
-      setTrace({ times: readTrace(await file.text()), name: file.name });
+      setCapture({ times: readTrace(await file.text()), name: file.name });
+      setUsingFile(true);
       setStart(0);
       setError("");
     } catch (e) {
@@ -97,54 +102,94 @@ export function GamingLab() {
     ["Over budget", (late * 100 / times.length).toFixed(1) + "%", late + " of " + times.length + " frames"],
   ];
   return (
-    <div className="mx-auto max-w-[1240px] py-4 sm:px-4 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-5">
-        <div>
-          <div className="eyebrow flex items-center gap-2 !text-[var(--accent)]">
-            <Icon name="gamepad" size={21} /> Gaming Lab
+    <div className="gaming-hub" data-theme={circuit.theme} data-paused={paused}>
+      <div className="lab-wipe" aria-hidden="true"><i /><i /><i /></div>
+      <header className="circuit-hero">
+        <CircuitScene key={circuit.theme} />
+        <div className="circuit-copy">
+          <span className="lab-kicker"><Icon name="gamepad" size={20} /> CodeMentor Arcade</span>
+          <h1>Gaming <em>Lab</em></h1>
+          <p>Spot the stutter. Trace the frames. Solve the C++ quest.</p>
+          <div className="circuit-actions">
+            <button className="btn btn-primary" onClick={() => {
+              const quest = document.getElementById("lab-quest");
+              quest?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+              quest?.querySelector("input")?.focus({ preventScroll: true });
+            }}>Play challenge</button>
+            <button className="btn" disabled={busy} onClick={() => fileInput.current?.click()}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" />
+              </svg>
+              {busy ? "Reading…" : "Import CSV"}
+            </button>
           </div>
-          <h1 className="font-display mt-2 text-3xl tracking-tight sm:text-4xl">From frames to code</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">Explore frame pacing, then turn a section of the chart into an arrays challenge.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm text-[var(--muted)]">Target
-            <select className="input !w-auto" value={target} onChange={e => setTarget(Number(e.target.value))}>
-              {[30, 60, 90, 120, 144].map(v => <option key={v} value={v}>{v} FPS</option>)}
-            </select>
-          </label>
-          <input type="file" ref={fileInput} accept=".csv,text/csv" hidden onChange={e => {
+          <input ref={fileInput} hidden type="file" accept=".csv,text/csv" onChange={e => {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (file) void load(file);
           }} />
-          <button className="btn" disabled={busy} onClick={() => fileInput.current?.click()}>
-            {busy ? "Reading…" : "Import CSV"}
-          </button>
         </div>
+        <button className="lab-motion" aria-label={paused ? "Resume animation" : "Pause animation"}
+          title={paused ? "Resume animation" : "Pause animation"} onClick={() => setPaused(v => !v)}>
+          {paused ? <Icon name="play" /> : <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z" /></svg>}
+        </button>
+      </header>
+      <div className="lab-controls">
+        <div role="group" aria-label="Demo runs" className="lab-runs">
+          {circuits.map((run, i) => (
+            <button type="button" key={run.theme} data-run={run.theme}
+              disabled={busy} aria-pressed={!fileTrace && selected === i}
+              onClick={() => {
+                setSelected(i);
+                setUsingFile(false);
+                setStart(0);
+                setError("");
+              }}>
+              <svg width="44" height="32" viewBox="0 0 60 40" fill="none" aria-hidden="true">
+                <path d={[
+                  "M4 29Q0 14 15 17L34 6Q44 2 53 10Q60 18 51 24L40 34H23L20 28Z",
+                  "M8 34L3 24L15 7L42 5Q58 5 53 17L47 29L34 34L24 22L17 34Z",
+                  "M6 22L19 8L34 18L47 4Q60 7 54 20L47 34H33L22 27L14 35Q4 36 6 22Z",
+                ][i]} stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
+              </svg>
+              <span>{run.name}<small>{run.detail}</small></span>
+            </button>
+          ))}
+        </div>
+        <label className="lab-target">Target
+          <select value={target} onChange={e => setTarget(Number(e.target.value))}>
+            {[30, 60, 90, 120, 144].map(v => <option key={v} value={v}>{v} FPS</option>)}
+          </select>
+          <Icon name="chevronDown" />
+        </label>
       </div>
       {error && <p role="alert" className="mt-4 text-sm text-[var(--warn)]">{error} Current chart unchanged.</p>}
-      <div className="mt-7 flex flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
-        <span className="chip max-w-full"><span className="truncate">{name}</span></span>
-        <span>{times.length} frames</span>
-        {trace !== initial && <button className="text-[var(--accent-2)]" disabled={busy}
-          onClick={() => { setTrace(initial); setStart(0); setError(""); }}>Restore demo</button>}
+      <div className="lab-source" aria-live="polite">
+        <span>{fileTrace ? "Local CSV" : "Synthetic demo"}</span>
+        <strong>{name}</strong> · {times.length} frames
+        {capture && <button className="text-[var(--accent-2)]" disabled={busy}
+          onClick={() => { setUsingFile(!fileTrace); setStart(0); setError(""); }}>
+          {fileTrace ? "Restore demo" : "View imported CSV"}</button>}
+        {capture && <button onClick={() => {
+          setCapture(null); setUsingFile(false); setStart(0); setError("");
+        }}>Clear CSV</button>}
       </div>
-      <dl className="card my-4 grid grid-cols-2 overflow-hidden md:grid-cols-4">
-        {metrics.map(([title, value, caption], i) => (
-          <div key={title} className={"border-[var(--line)] p-4 sm:p-5 " + (i % 2 ? "border-l " : "md:border-l first:md:border-l-0 ") + (i > 1 ? "border-t md:border-t-0" : "")}>
-            <dt className="text-sm text-[var(--muted)]">{title}</dt>
-            <dd className={"font-display my-1 break-words text-2xl tabular-nums sm:text-3xl " + (i === 0 ? "text-[var(--accent)]" : "")}>{value}</dd>
-            <dd className="text-xs text-[var(--muted)]">{caption}</dd>
+      <dl className="lab-stats" key={circuit.theme + name}>
+        {metrics.map(([title, value, caption]) => (
+          <div key={title}>
+            <dt>{title}</dt>
+            <dd>{value}</dd>
+            <dd>{caption}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_390px]">
-        <section className="card min-w-0 p-5 sm:p-6">
+      <div className="lab-workspace">
+        <section className="card lab-chart min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl">Frame pacing</h2>
             <button className="btn btn-sm" onClick={() => setStart(Math.floor(peakAt / WINDOW) * WINDOW)}>Jump to peak</button>
           </div>
-          <FrameChart times={times} peak={stats.peak} budget={budget} start={start} select={setStart} />
+          <FrameChart key={circuit.theme + name} times={times} peak={stats.peak} budget={budget} start={start} select={setStart} />
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
             <p className="text-sm text-[var(--muted)]">{times.length > WINDOW ? "Select a section to practice." : "Practicing the full capture."}</p>
             <div className="flex items-center gap-3">
@@ -154,7 +199,7 @@ export function GamingLab() {
             </div>
           </div>
         </section>
-        <Challenge key={JSON.stringify([start, target, times.slice(start, end)])} times={times.slice(start, end)} start={start} budget={budget} />
+        <Challenge key={JSON.stringify([name, start, target, times.slice(start, end)])} times={times.slice(start, end)} start={start} budget={budget} />
       </div>
       <details className="mt-5 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
         <summary className="cursor-pointer">CSV format, privacy and FPS calculations</summary>

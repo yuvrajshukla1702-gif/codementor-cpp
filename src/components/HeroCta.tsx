@@ -23,7 +23,7 @@ export function HeroCta() {
         <Icon name="sparkles" size={15} className="text-[var(--accent)]" />
         Ask AI
       </Link>
-      <Link href="/gaming" className="btn !h-12 !px-5 !text-[15px]">
+      <Link href="/gaming" data-gaming-link="" className="btn !h-12 !px-5 !text-[15px]">
         <Icon name="gamepad" size={18} className="text-[var(--accent-2)]" />
         Gaming Lab
       </Link>

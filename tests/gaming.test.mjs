@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyze, demoTrace, longestRun, plotPoints, readTrace, WINDOW } from "../src/lib/frame-times.ts";
+import { analyze, circuits, demoTrace, longestRun, plotPoints, readTrace, WINDOW } from "../src/lib/frame-times.ts";
 import { smoothStreak } from "../src/lib/smooth-streak.ts";
 import { streakLesson } from "../src/lib/streak-lesson.ts";
 
@@ -55,5 +55,16 @@ test("the first demo window is the first C++ test and all expected answers agree
       assert.equal(budget, Math.floor(1e6 / 60));
     }
     assert.equal(String(longestRun(values, budget)), item.expected);
+  }
+});
+
+test("each circuit has a distinct repeatable run and a solvable opening window", () => {
+  assert.equal(circuits[0].times, demoTrace);
+  assert.equal(new Set(circuits.map(c => analyze(c.times).average)).size, circuits.length);
+  for (const { times } of circuits) {
+    assert.ok(times.every(t => Number.isInteger(t) && t > 0));
+    const streak = longestRun(times.slice(0, WINDOW), Math.floor(1e6 / 60));
+    assert.ok(streak > 0 && streak < WINDOW);
+    assert.ok(analyze(times).low > 0);
   }
 });

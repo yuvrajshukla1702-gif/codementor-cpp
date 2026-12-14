@@ -11,6 +11,17 @@ export const demoTrace = Array.from({ length: 300 }, (_, i) => {
   return Math.round(base + load + spike);
 });
 
+// Fixed examples make a classroom dry run repeatable. These are never hardware measurements.
+export const circuits = [
+  { name: "Neon Circuit", theme: "neon", times: demoTrace, detail: "Mixed pace" },
+  { name: "Polar Sprint", theme: "polar", detail: "Fast laps",
+    times: Array.from({length: 360}, (_, i) =>
+      Math.round(8250 + 1100 * Math.sin(i / 11) + 690 * Math.cos(i * 1.6) + (i % 67 === 5 ? 12500 : 0))) },
+  { name: "Solar Drift", theme: "solar", detail: "Heavy stutters",
+    times: Array.from({length: 240}, (_, i) =>
+      Math.round(15200 + 2500 * Math.cos(i / 6) + 1350 * Math.sin(i * 2) + (i % 52 < 3 ? 18500 : 0))) },
+];
+
 function cells(line: string, row: number) {
   const values: string[] = [];
   const field = /[ \t]*(?:"((?:[^"]|"")*)"|([^",]*))[ \t]*(,|$)/y;
