@@ -23,6 +23,10 @@ export function HeroCta() {
         <Icon name="sparkles" size={15} className="text-[var(--accent)]" />
         Ask AI
       </Link>
+      <Link href="/gaming" className="btn !h-12 !px-5 !text-[15px]">
+        <Icon name="gamepad" size={18} className="text-[var(--accent-2)]" />
+        Gaming Lab
+      </Link>
       <button type="button" onClick={openCommandMenu} className="btn btn-quiet !h-12 hidden! !px-3 sm:inline-flex!">
         <Icon name="search" size={15} />
         <kbd className="kbd">Ctrl</kbd>

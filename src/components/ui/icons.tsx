@@ -2,6 +2,12 @@ import type { ReactNode } from "react";
 
 /** Tiny hand-rolled icon set (24px grid, 1.75 stroke) — no icon library, no extra bundle weight. */
 const PATHS = {
+  gamepad: (
+    <>
+      <path d="M8 5h8c3 0 4 2 5 6l1 5c.5 3-2.5 4-4 2l-2-3H8l-2 3c-1.5 2-4.5 1-4-2l1-5c1-4 2-6 5-6Z" />
+      <path d="M6 10h4M8 8v4m7-1h.1M17 9h.1" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

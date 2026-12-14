@@ -9,6 +9,7 @@ import { useGame } from "@/lib/gamify";
 const links: { href: string; label: string; match: (p: string) => boolean; spark?: boolean }[] = [
   { href: "/ask", label: "Ask AI", match: (p) => p.startsWith("/ask"), spark: true },
   { href: "/practice", label: "Problems", match: (p) => p.startsWith("/practice") },
+  { href: "/gaming", label: "Gaming Lab", match: (p) => p === "/gaming" },
   {
     href: "/learn",
     label: "Learn",

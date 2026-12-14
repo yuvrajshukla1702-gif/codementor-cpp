@@ -28,6 +28,7 @@ type Entry = {
 
 const PAGES: { href: string; title: string; sub: string; icon: IconName }[] = [
   { href: "/", title: "Home", sub: "Mission control", icon: "home" },
+  { href: "/gaming", title: "Gaming Lab", sub: "FPS, frame times & a C++ challenge", icon: "gamepad" },
   { href: "/ask", title: "Ask AI", sub: "Any question: video, dry run, tested code", icon: "sparkles" },
   { href: "/practice", title: "All problems", sub: "Browse & filter", icon: "list" },
   { href: "/learn", title: "Learn DSA", sub: "Topic by topic", icon: "book" },

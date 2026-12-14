@@ -1,4 +1,5 @@
 import type { Curriculum } from "./types";
+import { smoothStreak } from "./smooth-streak";
 import { moreProblems, moreTopics, topicProblemExtras } from "./problems-bank";
 import { hrProblems, hrTopic } from "./hr-problems";
 
@@ -31,7 +32,7 @@ const baseTopics = [
     title: "Arrays",
     blurb: "Index thinking, in-place tricks, prefix patterns — your current strength zone. We deepen it.",
     order: 1,
-    problemIds: ["two-sum", "contains-duplicate", "best-time-stock", "plus-one", "move-zeroes", "rotate-array", "maximum-subarray"],
+    problemIds: ["two-sum", "contains-duplicate", "best-time-stock", "plus-one", "move-zeroes", "rotate-array", "maximum-subarray", smoothStreak.id],
   },
   {
     id: "hashing",
@@ -679,6 +680,7 @@ int main(){ string a,b; cin>>a>>b; cout<<(Solution().checkInclusion(a,b)?"true":
         "Slide one char at a time updating counts.",
       ],
     },
+    [smoothStreak.id]: smoothStreak,
     ...moreProblems,
     ...hrProblems,
   },

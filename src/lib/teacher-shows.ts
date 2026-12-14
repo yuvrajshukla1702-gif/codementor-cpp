@@ -1,4 +1,5 @@
 import { EXTRA_SHOWS, PROBLEM_SHOW_EXTRA } from "./teacher-shows-bank";
+import { streakLesson } from "./streak-lesson";
 
 export type ShowKind = "array-scan" | "two-pointers" | "sliding-window" | "hash-map" | "kadane";
 
@@ -59,6 +60,7 @@ export type TeacherShowScript = {
 };
 
 export const teacherShows: Record<string, TeacherShowScript> = {
+  [streakLesson.id]: streakLesson,
   "two-sum-show": {
     id: "two-sum-show",
     title: "Two Sum — Hash Map Walk",
@@ -867,6 +869,7 @@ export function allTeacherShows() {
 
 /** Map problem id → default show */
 export const problemShowMap: Record<string, string> = {
+  "smooth-streak": streakLesson.id,
   "two-sum": "two-sum-show",
   "two-sum-hash": "two-sum-show",
   "container-most-water": "two-pointers-water",

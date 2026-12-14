@@ -535,6 +535,9 @@ export function PracticeStudio({
                     <Pips difficulty={problem.difficulty} label />
                   </span>
                   <span className="chip">{nav.topicTitle}</span>
+                    {problem.id === "smooth-streak" && (
+                      <Link className="chip chip-brand" href="/gaming"><Icon name="gamepad" size={14} /> Gaming Lab</Link>
+                    )}
                   {problem.leetcodeId && <span className="chip">LeetCode #{problem.leetcodeId}</span>}
                 </div>
 
