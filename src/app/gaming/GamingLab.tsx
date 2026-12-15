@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { analyze, circuits, longestRun, MAX_BYTES, readTrace, WINDOW } from "@/lib/frame-times";
+import { analyze, circuits, compareRuns, importSecondRun, longestRun, MAX_BYTES, readTrace, WINDOW } from "@/lib/frame-times";
 import { FrameChart } from "./FrameChart";
 import { CircuitScene } from "./CircuitScene";
+import { InstalledGame } from "./InstalledGame";
 
 function Challenge({ times, start, budget }: { times: number[]; start: number; budget: number }) {
   const [answer, setAnswer] = useState("");
@@ -61,11 +62,27 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
   );
 }
 
+function fpsText(value: number) {
+  return value.toFixed(1);
+}
+
+function timeText(microseconds: number) {
+  return (microseconds / 1000).toFixed(2) + " ms";
+}
+
+function shareText(rate: number) {
+  return (rate * 100).toFixed(1) + "%";
+}
+
 export function GamingLab() {
   const fileInput = useRef<HTMLInputElement>(null);
+  const secondInput = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState(0);
   const [capture, setCapture] = useState<{times: number[]; name: string} | null>(null);
   const [usingFile, setUsingFile] = useState(false);
+  const [runB, setRunB] = useState<{times: number[]; name: string} | null>(null);
+  const [compareError, setCompareError] = useState("");
+  const [busyB, setBusyB] = useState(false);
   const [paused, setPaused] = useState(false);
   const circuit = circuits[selected];
   const fileTrace = usingFile ? capture : null;
@@ -76,6 +93,7 @@ export function GamingLab() {
   const { times, name } = fileTrace ?? circuit;
   const budget = Math.floor(1e6 / target);
   const stats = useMemo(() => analyze(times), [times]);
+  const compared = useMemo(() => runB ? compareRuns(times, runB.times, budget) : null, [times, runB, budget]);
   const late = useMemo(() => times.reduce((n, t) => n + Number(t > budget), 0), [times, budget]);
   const end = Math.min(start + WINDOW, times.length);
   const peakAt = times.indexOf(stats.peak);
@@ -95,6 +113,21 @@ export function GamingLab() {
     }
   }
 
+  async function loadSecond(file: File) {
+    setBusyB(true);
+    try {
+      const result = importSecondRun(runB?.times ?? null, file.size > MAX_BYTES ? "" : await file.text(), file.size);
+      if (result.error || !result.times) {
+        setCompareError(result.error ?? "Unable to read this file.");
+        return;
+      }
+      setRunB({ times: result.times, name: file.name });
+      setCompareError("");
+    } finally {
+      setBusyB(false);
+    }
+  }
+
   const metrics = [
     ["Average FPS", stats.average.toFixed(1), "Across all intervals"],
     ["1% low FPS", stats.low?.toFixed(1) ?? "—", stats.low === null ? "Needs 100 frames" : "Slowest 1% of frames"],
@@ -109,7 +142,7 @@ export function GamingLab() {
         <div className="circuit-copy">
           <span className="lab-kicker"><Icon name="gamepad" size={20} /> CodeMentor Arcade</span>
           <h1>Gaming <em>Lab</em></h1>
-          <p>Spot the stutter. Trace the frames. Solve the C++ quest.</p>
+          <p>Phantom Blade Zero is on this PC. Read its saved settings, then practice the frame budget in C++.</p>
           <div className="circuit-actions">
             <button className="btn btn-primary" onClick={() => {
               const quest = document.getElementById("lab-quest");
@@ -134,6 +167,7 @@ export function GamingLab() {
           {paused ? <Icon name="play" /> : <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z" /></svg>}
         </button>
       </header>
+      <InstalledGame />
       <div className="lab-controls">
         <div role="group" aria-label="Demo runs" className="lab-runs">
           {circuits.map((run, i) => (
@@ -183,10 +217,82 @@ export function GamingLab() {
           </div>
         ))}
       </dl>
+      <section className="card lab-compare p-5 sm:p-6" aria-labelledby="compare-title">
+        <div className="lab-compare-head">
+          <div>
+            <h2 id="compare-title" className="font-display text-2xl">Compare two runs</h2>
+            <p id="compare-target" className="mt-1 text-sm text-[var(--muted)]">
+              Run A is {name}. Both runs use the {target} FPS target ({budget} µs). Run B stays in this tab.
+            </p>
+          </div>
+          <button type="button" className="btn btn-sm" disabled={busyB} onClick={() => secondInput.current?.click()}>
+            {busyB ? "Reading…" : runB ? "Replace run B" : "Import run B"}
+          </button>
+        </div>
+        <input ref={secondInput} hidden type="file" accept=".csv,text/csv" aria-describedby="compare-target" onChange={e => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void loadSecond(file);
+        }} />
+        {compareError && <p role="alert" className="mt-3 text-sm text-[var(--warn)]">{compareError} {runB ? "Run A and the current run B are unchanged." : "Run A is unchanged."}</p>}
+        {runB && compared ? (
+          <>
+            <div className="lab-source mt-4">
+              <span>Run B</span>
+              <strong>{runB.name}</strong> · {runB.times.length} frames
+              <button type="button" onClick={() => { setRunB(null); setCompareError(""); }}>Clear run B</button>
+            </div>
+            <div className="lab-compare-scroll">
+              <table>
+                <caption className="sr-only">Run A compared with run B at {target} FPS</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">Run A</th>
+                    <th scope="col">Run B</th>
+                    <th scope="col">Change from A to B</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Average FPS</th>
+                    <td>{fpsText(compared.average.a)}</td>
+                    <td>{fpsText(compared.average.b)}</td>
+                    <td>{compared.average.label}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">1% low FPS</th>
+                    <td>{compared.low.a === null ? "—" : fpsText(compared.low.a)}</td>
+                    <td>{compared.low.b === null ? "—" : fpsText(compared.low.b)}</td>
+                    <td>{compared.low.label}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Peak frame time</th>
+                    <td>{timeText(compared.peak.a)}</td>
+                    <td>{timeText(compared.peak.b)}</td>
+                    <td>{compared.peak.label}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Over budget</th>
+                    <td>{shareText(compared.overBudget.a)}</td>
+                    <td>{shareText(compared.overBudget.b)}</td>
+                    <td>{compared.overBudget.label}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-[var(--muted)]">Import a second CSV to compare it with this chart. A file that cannot be read leaves run A in place. Clearing run B also leaves run A in place.</p>
+        )}
+      </section>
       <div className="lab-workspace">
         <section className="card lab-chart min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl">Frame pacing</h2>
+            <div>
+              <h2 className="font-display text-2xl">Frame pacing</h2>
+              <p className="text-sm text-[var(--muted)]">Practice trace, not a Phantom Blade Zero capture.</p>
+            </div>
             <button className="btn btn-sm" onClick={() => setStart(Math.floor(peakAt / WINDOW) * WINDOW)}>Jump to peak</button>
           </div>
           <FrameChart key={circuit.theme + name} times={times} peak={stats.peak} budget={budget} start={start} select={setStart} />
@@ -204,7 +310,7 @@ export function GamingLab() {
       <details className="mt-5 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
         <summary className="cursor-pointer">CSV format, privacy and FPS calculations</summary>
         <p className="mt-2">Use one positive interval in milliseconds per row, or a comma-separated capture with one timing column named FrameTimeMs, Frame Time (ms), FrameTime, MsBetweenPresents or MsBetweenDisplayChange. Limit 5 MiB and 100,000 frames. The file stays in this tab and clears on reload.</p>
-        <p className="mt-2">FPS measures the selected stream. Intervals alone cannot distinguish rendered and generated frames. Average FPS is the reciprocal of mean frame time in seconds. The 1% low uses the slowest 1% of intervals, rounded up to a whole frame. Samples round to the nearest microsecond and the budget rounds down.</p>
+        <p className="mt-2">FPS measures the selected stream. Intervals alone cannot distinguish rendered and generated frames. Average FPS is the reciprocal of mean frame time in seconds. The 1% low uses the slowest 1% of intervals, rounded up to a whole frame, and stays unavailable below 100 frames. Samples round to the nearest microsecond and the budget rounds down. A second CSV is compared with the chart at the same target. Higher FPS is a higher rate. A longer peak is a slower frame. Over budget is the share of late frames, shown as a relative change and as percentage points.</p>
       </details>
     </div>
   );

@@ -90,12 +90,31 @@
 .lab-source span { font-weight:650; font-size:.8rem; line-height:1.5; background:#1b1d39; color:#c7bafa; border-radius:6px; padding:3px 9px }
 .lab-source strong { max-width:100%; overflow-wrap:anywhere; color:#f1f3ff }
 .lab-source button { cursor:pointer; text-decoration:underline; text-underline-offset:3px }
+.lab-game { margin:16px 0 }
+.lab-game-grid { margin-top:14px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+.lab-game-grid > div { padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#101725 }
+.lab-game-grid dt { font-size:.8rem; color:var(--muted) }
+.lab-game-grid dd:first-of-type { margin:3px 0; font:750 1.35rem/1.2 var(--font-display),system-ui; letter-spacing:-.03em; color:#f4f7ff }
+.lab-game-grid dd:last-child { font-size:.8rem; color:var(--muted) }
+.lab-qualities { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding:0; list-style:none }
+.lab-qualities li { border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:.8rem; color:#d5dced }
+.lab-qualities span { color:var(--muted) }
 .lab-stats { margin:12px 0 16px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
 .lab-stats > div { padding:17px 20px; border:1px solid var(--line); border-radius:15px; background:linear-gradient(130deg,#151b2d,#0d1321) }
 .lab-stats dt { font-size:.9rem; color:#c0c8dc; font-weight:550 }
 .lab-stats dd:first-of-type { font:750 clamp(1.6rem,2.5vw,2.15rem)/1.25 var(--font-display),system-ui; margin:4px 0; letter-spacing:-.036em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
 .lab-stats dd:last-child { font-size:.8125rem; color:var(--muted) }
 .lab-stats > div:first-child dd:first-of-type { color:var(--accent) }
+.lab-compare { margin: 0 0 16px; min-width: 0; max-width: 100% }
+.lab-compare-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px }
+.lab-compare-head .btn { flex-shrink:0 }
+.lab-compare-scroll { overflow-x:auto; max-width:100%; margin-top:14px }
+.lab-compare table { width:100%; min-width:640px; border-collapse:collapse }
+.lab-compare th, .lab-compare td { text-align:left; vertical-align:top }
+.lab-compare thead th { padding:0 16px 8px 0; font-size:.75rem; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); font-weight:650 }
+.lab-compare tbody th, .lab-compare td { padding:11px 16px 11px 0; border-top:1px solid var(--line); font-variant-numeric:tabular-nums }
+.lab-compare tbody th { font-weight:650; color:#d5dced }
+.lab-compare td:last-child { color:#f4f7ff }
 .lab-workspace { display:grid; gap:16px; grid-template-columns:minmax(0,1fr) 395px }
 .lab-quest { min-width:0; scroll-margin-top:75px; border-color:#403a64; background:linear-gradient(145deg,#1e1a36,#0d1321 48%) }
 .lab-quest p:not(:last-child), .lab-quest div > p { font-size:1rem }
@@ -156,6 +175,8 @@
   .circuit-hero::before { background:linear-gradient(90deg,#0a0b1c 10%,#0f1026 26%,#100f26ee 35%,transparent 59%) }
 }
 @media (max-width:740px) {
+  .lab-compare-head { flex-direction:column }
+  .lab-compare-head .btn { width:100% }
   .gaming-hub { margin-top:0 }
   .circuit-hero { display:block; min-height:0; padding-top:clamp(168px,47vw,240px); border-radius:16px }
   .circuit-scene { width:100%; height:clamp(184px,49vw,268px) }
@@ -173,7 +194,7 @@
   .lab-target { flex-direction:row; justify-content:flex-end; gap:8px }
   .lab-target select { padding-block:7px }
   .lab-target svg { bottom:10px }
-  .lab-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .lab-stats, .lab-game-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
   .lab-stats > div { padding:12px }
   .lab-quest li { font-size:.75rem }
 }

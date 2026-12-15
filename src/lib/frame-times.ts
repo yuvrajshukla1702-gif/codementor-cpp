@@ -76,6 +76,115 @@ export function analyze(times: number[]) {
   };
 }
 
+export type RunChange = {
+  percent: number | null;
+  direction: "higher" | "lower" | "same" | "unavailable";
+};
+
+// Percent is the absolute change from A to B. Direction names that change.
+// A non-positive baseline cannot be a percentage, so it stays unavailable.
+export function percentChange(baseline: number, next: number): RunChange {
+  if (!Number.isFinite(baseline) || !Number.isFinite(next) || !(baseline > 0)) {
+    return { percent: null, direction: "unavailable" };
+  }
+  const ratio = (next - baseline) / baseline;
+  if (ratio === 0) return { percent: 0, direction: "same" };
+  return { percent: Math.abs(ratio) * 100, direction: ratio > 0 ? "higher" : "lower" };
+}
+
+function formatPercent(percent: number) {
+  if (percent >= 0.1) return percent.toFixed(1) + "%";
+  if (percent >= 0.01) return percent.toFixed(2) + "%";
+  return percent.toPrecision(2) + "%";
+}
+
+function formatGap(gap: number) {
+  const abs = Math.abs(gap);
+  if (abs >= 0.1) return abs.toFixed(1);
+  if (abs >= 0.01) return abs.toFixed(2);
+  return abs.toPrecision(2);
+}
+
+function fpsLabel(change: RunChange) {
+  if (change.direction === "same") return "No change";
+  if (change.direction === "unavailable" || change.percent === null) return "Unavailable";
+  const word = change.direction === "higher" ? "higher" : "lower";
+  return `B is ${formatPercent(change.percent)} ${word} than A`;
+}
+
+function timeLabel(change: RunChange) {
+  if (change.direction === "same") return "No change";
+  if (change.direction === "unavailable" || change.percent === null) return "Unavailable";
+  const word = change.direction === "higher" ? "longer" : "shorter";
+  return `B is ${formatPercent(change.percent)} ${word} than A`;
+}
+
+function shareLabel(change: RunChange, points: number) {
+  if (points === 0 || change.direction === "same") return "No change";
+  const gap = `${formatGap(points)} percentage points ${points > 0 ? "higher" : "lower"} than A`;
+  if (change.direction === "unavailable" || change.percent === null) {
+    return `Relative change unavailable (B is ${gap})`;
+  }
+  const word = change.direction === "higher" ? "higher" : "lower";
+  return `B is ${formatPercent(change.percent)} ${word} than A (${formatGap(points)} percentage points)`;
+}
+
+export type ComparedRuns = {
+  average: { a: number; b: number; change: RunChange; label: string };
+  low: { a: number | null; b: number | null; change: RunChange; label: string };
+  peak: { a: number; b: number; change: RunChange; label: string };
+  overBudget: { a: number; b: number; points: number; change: RunChange; label: string };
+};
+
+// Both runs share one budget. 1% low stays unavailable until each run has 100 frames.
+// Over-budget points use frame counts, so a zero baseline is not reported as 0% or infinity.
+export function compareRuns(a: number[], b: number[], budget: number): ComparedRuns {
+  if (!a.length || !b.length) throw new Error("Both runs need at least one frame.");
+  const left = analyze(a);
+  const right = analyze(b);
+  const late = (times: number[]) => times.reduce((n, time) => n + (time > budget ? 1 : 0), 0);
+  const lateA = late(a);
+  const lateB = late(b);
+  const points = (lateB * a.length - lateA * b.length) * 100 / (a.length * b.length);
+  let lowChange: RunChange;
+  if (left.low === null || right.low === null) lowChange = { percent: null, direction: "unavailable" };
+  else lowChange = percentChange(left.low, right.low);
+  const averageChange = percentChange(left.average, right.average);
+  const peakChange = percentChange(left.peak, right.peak);
+  const shareChange = points === 0
+    ? { percent: 0, direction: "same" as const }
+    : percentChange(lateA / a.length, lateB / b.length);
+  return {
+    average: { a: left.average, b: right.average, change: averageChange, label: fpsLabel(averageChange) },
+    low: {
+      a: left.low,
+      b: right.low,
+      change: lowChange,
+      label: lowChange.direction === "unavailable" && (left.low === null || right.low === null)
+        ? "Unavailable below 100 frames"
+        : fpsLabel(lowChange),
+    },
+    peak: { a: left.peak, b: right.peak, change: peakChange, label: timeLabel(peakChange) },
+    overBudget: {
+      a: lateA / a.length,
+      b: lateB / b.length,
+      points,
+      change: shareChange,
+      label: shareLabel(shareChange, points),
+    },
+  };
+}
+
+// A rejected file returns the previous run B. It does not receive run A, so it cannot replace it.
+export function importSecondRun(previous: number[] | null, csv: string, bytes: number) {
+  if (bytes > MAX_BYTES) return { times: previous, error: "Choose a CSV up to 5 MiB." };
+  try {
+    return { times: readTrace(csv), error: null };
+  } catch (error) {
+    return { times: previous, error: error instanceof Error ? error.message : "Unable to read this file." };
+  }
+}
+
 export function longestRun(times: number[], budget: number) {
   let run = 0, best = 0;
   for (const time of times) {

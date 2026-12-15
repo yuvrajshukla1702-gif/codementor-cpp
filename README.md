@@ -14,7 +14,7 @@ Built with **Next.js 15 · TypeScript · React 19 · Tailwind CSS · Prisma (SQL
 
 ## Features
 
-- **Gaming Lab** at `/gaming` connects a frame-time chart with an Arrays challenge, Hinglish hints and a C++ practice lesson. Try the synthetic demo or import one stream of frame times in milliseconds. Your CSV stays in the browser. The judge uses fixed tests.
+- **Gaming Lab** at `/gaming` connects a frame-time chart with an Arrays challenge, Hinglish hints and a C++ practice lesson. Try the synthetic demo or import one stream of frame times in milliseconds. A second CSV compares average FPS, 1% low, peak frame time, and frames over the shared target. Your CSV stays in the browser. The judge uses fixed tests.
 - Practice studio with local **g++** compile + test harness
 - **Easy / Medium / Best** C++ for the core path (hand-written); Best always ready elsewhere
 - **Lesson** videos: mentor avatar, chalkboard chapters, karaoke captions, voice, window whiteboard
