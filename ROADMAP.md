@@ -2,12 +2,17 @@
 
 The goal is to teach one C++ concept at a time using data from games. A learner picks a run, sees a frame-time spike, predicts an answer, then solves the same type of problem in C++. Keep the question in English. Offer a Hinglish hint before revealing code.
 
-## What you can try now
+## Cursor handoff • 16 December 2026
 
-1. Open Gaming Lab from Home, the main menu or Ctrl+K. A short diagonal transition reveals a moving highway. Use the pause button in the top corner to freeze the scene. The operating system's reduced-motion preference skips the effect.
-2. Choose **Neon Circuit** for mixed pacing, **Polar Sprint** for a high frame rate with occasional spikes or **Solar Drift** for heavier stuttering. These are deterministic synthetic examples.
-3. Choose **Import CSV** for your own session. One positive millisecond interval per line works. A named FrameTimeMs column also works. Try switching to a demo, then choose **View imported CSV**. The capture stays in memory until cleared, replaced or you leave the page.
-4. Select **Jump to peak**, then **Play challenge**. Use the longest consecutive group of OK frames. **Solve in C++** opens the fixed judge examples. Imported data stays out of the judge.
+Open this repository on feature/gaming-lab. Commit 215cb32 preserves Cursor's original A/B comparison, game-settings reader, sensor integration and tests. The next commit adds the game library and themed dashboard. Use the newest local files. Neither commit was pushed to GitHub by the assistant.
+
+### Shipped and ready to use
+
+1. Choose a game in the top row. Phantom Blade Zero uses lanterns and a moonlit pass. Neon Circuit uses the racing skyline. Polar Sprint uses a snowy aurora. Solar Drift uses a spacecraft and planet. Add game lets you assign any of the scenes to another title. These profiles never install or launch software.
+2. Select a **practice trace** separately from the game. All built-in traces are synthetic. A game's name and saved graphics settings cannot establish FPS. Import CSV replaces that game's run A. Compare runs accepts run B at the same target. Switching games retains both captures and the target in memory for this visit. Leaving Gaming Lab or reloading drops raw samples.
+3. Under **Run history**, give run A a label and save it. Each profile has its own summaries. Export JSON, delete and undo are available. The label, source type, time, FPS, target, frame count, late count and peak are stored. File names, GPU readings and raw frames are excluded. Avoid sensitive labels. Browser data is per origin and clearing it removes these records.
+4. Try **Streak**, **Misses** and **Window**. Each asks about the selected chart slice and has a Hinglish hint. The last two are browser exercises. Only the streak exercise has a full C++ judge and teacher walkthrough. The fixed opening example at 60 FPS has a streak of 4.
+5. In the local Windows app, select Phantom Blade Zero, then **This PC** to load Cursor's read-only settings and sensor report. The hosted preview explains why this requires localhost. Presence of DLLs cannot verify that a graphics feature is active. The PC report is never sent into the demo chart.
 
 ## Start in Cursor
 
@@ -41,18 +46,35 @@ Open http://127.0.0.1:3000/gaming. Keep this development server on loopback. Use
 | Judge | src/app/api/judge/route.ts, src/lib/judge.ts | Local trusted code only. Never expose this native runner to public submissions |
 | Regression tests | tests/gaming.test.mjs | Add failing cases before changing the math |
 
-## Next five hours
+### New files worth reading
 
-These are planning estimates. Finish a working slice before moving to the next one. Commit each slice separately.
+- src/app/gaming/LibraryBar.tsx manages the selector and new profiles. WorldArt.tsx and CircuitScene.tsx provide original SVG art. gaming.css scopes motion, colors and breakpoints to the hub.
+- src/app/gaming/GamingLab.tsx owns game selection and the pause preference. A keyed WorldSession for each visited game keeps CSV data separate. Inactive sessions return null, stopping their graphics. A switch resets the currently typed quiz answer.
+- src/app/gaming/RunHistory.tsx saves small summaries in localStorage under cm:runs:v1:<id>. src/lib/game-library.ts validates profiles and summaries and calculates rolling-window answers. The first version uses localStorage for small records instead of the previously proposed IndexedDB. Use IndexedDB if the dataset grows.
+- src/app/gaming/InstalledGame.tsx, src/app/api/gaming/pbz/route.ts, src/lib/pbz-settings.ts and src/lib/pbz-live.ts contain Cursor's PC integration. Keep the native server local. The browser's localhost check is a UI guard, not API access control.
 
-| Time | Deliverable | Acceptance check |
+## Optional browser preview for Cursor
+
+Run from the repository root after a successful production build. The preview has its own development dependencies. The standard Next.js project does not require this step.
+
+```powershell
+npm ci --prefix tools/preview
+npm run build --prefix tools/preview
+npm test --prefix tools/preview
+```
+
+Open .next/preview/index.html in a browser. The build bundles the source with browser routing, compiled CSS, a plain editor and local API placeholders. The headless DOM check covers navigation, adding a game, animation controls, per-game comparisons, history and quiz input. Opening the file does not publish anything. Use a local Next.js session to test actual server behavior. Keep credentials, local captures, databases and personal files out of deployment artifacts.
+
+## Next five hours in Cursor
+
+| Time | Milestone | Acceptance check |
 | --- | --- | --- |
-| 0–30 min | Establish a baseline. Run checks below. Try a demo, CSV import, a wrong answer, then a correct answer. | An invalid CSV leaves the previous chart visible. The first demo answer at 60 FPS is 4. Log compiler errors separately. |
-| 30–100 min | **Compare two runs.** Add a second file input and a shared target. Use the existing parser and analyze function. | Two identical captures show zero change. A missing 1% low shows an unavailable value. Clearing B keeps A. |
-| 100–150 min | **Keep a session history.** Save named summaries in IndexedDB only after the user chooses Save. Include timestamps, target and units. | Reload restores summaries. Delete removes one entry. Export contains no raw frames or local file paths. |
-| 150–220 min | **Add the next quest.** Count frames that miss the budget, then add a rolling-window question. Reuse the problem schema and mentor flow. | Each has a beginner hint, example, boundary tests, C++ solution and a dry run that agrees with the tests. |
-| 220–270 min | **Remember practice progress.** Show a completed indicator for each solved quest. Add a resume link. | Predictions and repeated visits grant no extra XP. Returning opens the correct problem. |
-| 270–300 min | **Release check.** Test keyboard, mobile, reduced motion, file limits and production build. | No horizontal page scroll at 360 px. Check 144 Hz targets, long file names and a 100,000-frame trace. Record failures in the PR. |
+| 0–30 min | Run the baseline checks. Verify the full app and the optional preview separately. | All 16 unit tests pass. Open a different game and return without losing A or B. |
+| 30–95 min | Add editing and removal for custom profiles. Use stable IDs and offer undo for removal. | Renaming retains history. Built-ins stay protected. Confirm before deleting history. |
+| 95–165 min | Add a comparison chart with distinct A/B colors and aligned elapsed time. | Unequal captures display their actual durations. Missing 1% low stays unavailable. |
+| 165–235 min | Give Misses and Window full C++ problems, tests and Hinglish dry runs. | Match browser predictions, handle short arrays, and use a 64-bit sum. |
+| 235–275 min | Add verified solve badges and resume links. | Estimates and quiz predictions grant no XP. Repeat submissions do not double rewards. |
+| 275–300 min | Test keyboard, mobile, reduced motion and private preview. | Check 360 px width, long names, 144 FPS targets and 100,000 samples. |
 
 ## Later milestones
 
@@ -74,4 +96,4 @@ Stop the dev server before a production build. Google fonts may require network 
 
 ## First prompt to paste into Cursor
 
-> Read ROADMAP.md and the Gaming Lab files it names. Implement only Compare two runs on this branch. First add tests for identical runs, short runs and errors while importing the second file. Reuse the parser and FPS math. Keep both inputs local, make percentage changes unambiguous and label 1% low as unavailable below 100 frames. Keep the existing chart, scene animation, question and practice links working. Run the tests, type check and lint. Summarize files changed and any unverified behavior. Leave the judge, authentication, hosting and Git remotes alone.
+> Read ROADMAP.md, git status, the game-library helpers, LibraryBar, RunHistory and GamingLab. Keep existing Cursor changes, animations, quiz behavior, CSV isolation and the read-only PC integration intact. Implement only rename and remove for custom profiles. Start with tests. Retain game IDs on rename, reject duplicates, prevent deleting built-ins, and let me undo removal without losing history. Never remove stored summaries silently. Run the unit tests, TypeScript, ESLint, production build and optional browser check. Update ROADMAP.md with what passed. Leave GitHub, deployment, game files and NVIDIA settings unchanged.

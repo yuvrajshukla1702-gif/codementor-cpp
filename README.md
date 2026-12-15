@@ -14,6 +14,8 @@ Built with **Next.js 15 · TypeScript · React 19 · Tailwind CSS · Prisma (SQL
 
 ## Features
 
+- **Game library** — add themed profiles, switch scenes, keep separate A/B runs for each game and save named summaries in your browser. In the local Windows app, select Phantom Blade Zero and open This PC for Cursor’s read-only device panel.
+
 - **Gaming Lab** at `/gaming` connects a frame-time chart with an Arrays challenge, Hinglish hints and a C++ practice lesson. Try the synthetic demo or import one stream of frame times in milliseconds. A second CSV compares average FPS, 1% low, peak frame time, and frames over the shared target. Your CSV stays in the browser. The judge uses fixed tests.
 - Practice studio with local **g++** compile + test harness
 - **Easy / Medium / Best** C++ for the core path (hand-written); Best always ready elsewhere

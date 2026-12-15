@@ -14,6 +14,17 @@ const featureNames = [
 ] as const;
 
 export function InstalledGame() {
+  const [local,setLocal] = useState<boolean|null>(null);
+  useEffect(()=>{setLocal(["localhost","127.0.0.1","[::1]"].includes(window.location.hostname));},[]);
+  if (local === null) return null;
+  if (!local) return <section className="card lab-game world-history">
+    <h2>Local PC required</h2>
+    <p>Open Gaming Lab on localhost in the Windows project to read saved Phantom Blade Zero settings and current PC sensors. You can compare CSV files here.</p>
+  </section>;
+  return <DeviceReport/>;
+}
+
+function DeviceReport() {
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -41,7 +52,7 @@ export function InstalledGame() {
         </div>
         <div className="flex items-center gap-2">
           <span className="chip">{failed ? "Unavailable" : !report ? "Reading" : report.found ? "Saved settings" : "Not found"}</span>
-          <button type="button" className="btn btn-sm" disabled={refreshing || !report} onClick={() => void load()}>
+          <button type="button" className="btn btn-sm" disabled={refreshing} onClick={() => void load()}>
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
         </div>
@@ -84,7 +95,7 @@ export function InstalledGame() {
           </dl>
           {report.hardware && (
             <p className="mt-4 text-sm text-[var(--muted)]">
-              Recorded by the game: {report.hardware.gpu}, {report.hardware.vramGb || "unknown"} GB VRAM, driver {report.hardware.driver}. {report.hardware.cpu}, {report.hardware.cores || "unknown"} cores, {report.hardware.ramGb || "unknown"} GB RAM.
+              Hardware recorded by the game — {report.hardware.gpu}, {report.hardware.vramGb || "unknown"} GB VRAM, driver {report.hardware.driver}. {report.hardware.cpu}, {report.hardware.cores || "unknown"} cores, {report.hardware.ramGb || "unknown"} GB RAM.
             </p>
           )}
           <p className="mt-2 text-sm text-[var(--muted)]">

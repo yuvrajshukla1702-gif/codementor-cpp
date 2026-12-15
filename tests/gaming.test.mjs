@@ -1,3 +1,4 @@
+import { games, makeProfile, readProfiles, summary, readHistory, rollingPeak } from "../src/lib/game-library.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyze, circuits, compareRuns, demoTrace, importSecondRun, longestRun, MAX_BYTES, plotPoints, readTrace, WINDOW } from "../src/lib/frame-times.ts";
@@ -200,4 +201,32 @@ test("each circuit has a distinct repeatable run and a solvable opening window",
     assert.ok(streak > 0 && streak < WINDOW);
     assert.ok(analyze(times).low > 0);
   }
+});
+
+test("custom profiles validate names, unique ids and scene choices", () => {
+  const created = makeProfile("  Rally   Run ", "polar", games, "user-1");
+  assert.equal(created.title, "Rally Run");
+  assert.throws(() => makeProfile("NEON CIRCUIT", "polar", games, "user-9"));
+  assert.throws(() => makeProfile("Rally", "invalid", games, "user-9"));
+  assert.deepEqual(readProfiles(JSON.stringify([created, created, games[0], null])), [created]);
+  assert.deepEqual(readProfiles("invalid"), []);
+});
+
+test("run summaries retain measurements and strip raw data and device details", () => {
+  const data = { ...analyze([8000, 12500]), filename: "private.csv", times: [8000,12500] };
+  const item = summary("pbz","Test","csv",60,2,data,0,"one");
+  assert.equal(item.peakMs,12.5);
+  assert.equal(item.low,null);
+  const restored = readHistory(JSON.stringify([{...item,raw:data},null]));
+  assert.deepEqual(restored,[item]);
+  assert.ok(!JSON.stringify(restored).includes("private.csv"));
+  assert.deepEqual(readHistory("broken"),[]);
+});
+
+test("rolling window includes tied peaks and partial practice slices", () => {
+  assert.equal(rollingPeak([4,3,8,2,9],3),19);
+  assert.equal(rollingPeak([1,2,1],2),3);
+  assert.equal(rollingPeak([8],1),8);
+  assert.equal(rollingPeak([2147483647,2147483647],2),4294967294);
+  assert.throws(()=>rollingPeak([1],2));
 });
