@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import {
   analyze,
@@ -14,13 +14,21 @@ import {
   WINDOW,
 } from "@/lib/frame-times";
 import { FrameChart } from "./FrameChart";
-import { WorldArt } from "./WorldArt";
 import { LibraryBar } from "./LibraryBar";
 import { RunHistory } from "./RunHistory";
-import { games, readProfiles, rollingPeak, type Game } from "@/lib/game-library";
+import { rollingPeak, type Game } from "@/lib/game-library";
+import { HardwareMonitor } from "./HardwareMonitor";
 import { InstalledGame } from "./InstalledGame";
 
-function Challenge({ times, start, budget }: { times: number[]; start: number; budget: number }) {
+function Challenge({
+  times,
+  start,
+  budget,
+}: {
+  times: number[];
+  start: number;
+  budget: number;
+}) {
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);
   const [mode, setMode] = useState(0);
@@ -28,7 +36,8 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
   const quests = [
     {
       title: "Longest Smooth Streak",
-      question: "What's the longest streak of frames at or below " + budget + " µs?",
+      question:
+        "What's the longest streak of frames at or below " + budget + " µs?",
       answer: longestRun(times, budget),
       hint: "Har OK frame pe count badhao. Late frame aate hi count zero karo. Sabse bada count yaad rakho.",
       retry: "A late frame breaks the current run.",
@@ -55,9 +64,14 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
   const quest = quests[mode];
   const correct = Number(answer) === quest.answer;
   return (
-    <section id="lab-quest" className="card lab-quest flex flex-col gap-4 p-5 sm:p-6">
+    <section
+      id="lab-quest"
+      className="card lab-quest flex flex-col gap-4 p-5 sm:p-6"
+    >
       <div className="flex items-center justify-between">
-        <span className="eyebrow !text-[var(--accent-2)]">C++ quest · Arrays</span>
+        <span className="eyebrow !text-[var(--accent-2)]">
+          C++ quest · Arrays
+        </span>
         <span className="chip chip-brand">Easy</span>
       </div>
       <div className="quest-picker" role="group" aria-label="Choose a question">
@@ -77,7 +91,9 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
       </div>
       <div key={mode} className="quest-question">
         <h2 className="font-display text-2xl">{quest.title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{quest.question}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          {quest.question}
+        </p>
       </div>
       <div>
         <div className="mb-2 flex justify-between text-xs text-[var(--muted)]">
@@ -97,8 +113,12 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
                   : "border-amber-300/20 bg-amber-400/5 text-[var(--warn)]")
               }
             >
-              <span className={time > 99999 ? "break-all text-[10px]" : ""}>{time}</span>
-              <span className="text-[10px]">{time <= budget ? "OK" : "Late"}</span>
+              <span className={time > 99999 ? "break-all text-[10px]" : ""}>
+                {time}
+              </span>
+              <span className="text-[10px]">
+                {time <= budget ? "OK" : "Late"}
+              </span>
             </li>
           ))}
         </ol>
@@ -131,16 +151,23 @@ function Challenge({ times, start, budget }: { times: number[]; start: number; b
       <div aria-live="polite" className="text-sm">
         {checked &&
           (correct ? (
-            <p className="text-[var(--accent)]">Correct! Try another window or question.</p>
+            <p className="text-[var(--accent)]">
+              Correct! Try another window or question.
+            </p>
           ) : (
             <p className="text-[var(--warn)]">Try again. {quest.retry}</p>
           ))}
       </div>
-      <details key={mode} className="-mt-3 text-sm text-[var(--muted)]">
-        <summary className="cursor-pointer text-[var(--accent-2)]">Hint in Hinglish</summary>
+      <details key={"hint-" + mode} className="-mt-3 text-sm text-[var(--muted)]">
+        <summary className="cursor-pointer text-[var(--accent-2)]">
+          Hint in Hinglish
+        </summary>
         <p className="mt-2">{quest.hint}</p>
       </details>
-      <Link href="/practice/smooth-streak" className="btn btn-primary mt-auto w-full">
+      <Link
+        href="/practice/smooth-streak"
+        className="btn btn-primary mt-auto w-full"
+      >
         {mode === 0 ? "Solve in C++" : "Practice the streak in C++"}
       </Link>
       <p className="-mt-2 text-center text-xs text-[var(--muted)]">
@@ -162,90 +189,17 @@ function shareText(rate: number) {
   return (rate * 100).toFixed(1) + "%";
 }
 
-const profileKey = "cm:game-library:v1";
 export function GamingLab() {
-  const [custom, setCustom] = useState<Game[]>([]);
-  const [current, setCurrent] = useState("pbz");
-  const [paused, setPaused] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [visited, setVisited] = useState(["pbz"]);
-  const all = [...games, ...custom];
-  const active = all.find((g) => g.id === current) ?? games[0];
-
-  useEffect(() => {
-    try {
-      const profiles = readProfiles(localStorage.getItem(profileKey));
-      setCustom(profiles);
-      const last = localStorage.getItem("cm:last-game");
-      if (last && [...games, ...profiles].some((g) => g.id === last)) {
-        setCurrent(last);
-        setVisited([last]);
-      }
-      setPaused(localStorage.getItem("cm:motion-paused") === "yes");
-    } catch {
-      setNotice("Browser storage is unavailable. Changes last for this visit.");
-    }
-  }, []);
-  function save(key: string, value: string) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      setNotice("Browser storage is unavailable. Changes last for this visit.");
-    }
-  }
-  function choose(id: string) {
-    setVisited((v) => (v.includes(id) ? v : [...v, id]));
-    setCurrent(id);
-    save("cm:last-game", id);
-  }
   return (
-    <div className="gaming-hub" data-theme={active.theme} data-paused={paused}>
-      <div className="lab-wipe" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
-      <LibraryBar
-        games={all}
-        selected={current}
-        choose={choose}
-        add={(game) => {
-          const next = [...custom, game];
-          setCustom(next);
-          save(profileKey, JSON.stringify(next));
-          choose(game.id);
-        }}
-      />
-      {notice && <p role="status">{notice}</p>}
-      {all
-        .filter((g) => visited.includes(g.id))
-        .map((game) => (
-          <WorldSession
-            key={game.id}
-            game={game}
-            active={game.id === current}
-            paused={paused}
-            toggle={() => {
-              setPaused(!paused);
-              save("cm:motion-paused", paused ? "no" : "yes");
-            }}
-          />
-        ))}
-    </div>
+    <LibraryBar>
+      {(game, active) => (
+        <WorldSession key={game.id} game={game} active={active} />
+      )}
+    </LibraryBar>
   );
 }
 
-function WorldSession({
-  game,
-  active,
-  paused,
-  toggle,
-}: {
-  game: Game;
-  active: boolean;
-  paused: boolean;
-  toggle: () => void;
-}) {
+function WorldSession({ game, active }: { game: Game; active: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const secondInput = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState(
@@ -254,9 +208,14 @@ function WorldSession({
       circuits.findIndex((c) => c.theme === game.theme),
     ),
   );
-  const [capture, setCapture] = useState<{ times: number[]; name: string } | null>(null);
+  const [capture, setCapture] = useState<{
+    times: number[];
+    name: string;
+  } | null>(null);
   const [usingFile, setUsingFile] = useState(false);
-  const [runB, setRunB] = useState<{ times: number[]; name: string } | null>(null);
+  const [runB, setRunB] = useState<{ times: number[]; name: string } | null>(
+    null,
+  );
   const [compareError, setCompareError] = useState("");
   const [busyB, setBusyB] = useState(false);
   const [panel, setPanel] = useState("analysis");
@@ -273,7 +232,10 @@ function WorldSession({
     () => (runB ? compareRuns(times, runB.times, budget) : null),
     [times, runB, budget],
   );
-  const late = useMemo(() => times.reduce((n, t) => n + Number(t > budget), 0), [times, budget]);
+  const late = useMemo(
+    () => times.reduce((n, t) => n + Number(t > budget), 0),
+    [times, budget],
+  );
   const end = Math.min(start + WINDOW, times.length);
   const peakAt = times.indexOf(stats.peak);
 
@@ -320,81 +282,71 @@ function WorldSession({
       stats.low?.toFixed(1) ?? "—",
       stats.low === null ? "Needs 100 frames" : "Slowest 1% of frames",
     ],
-    ["Peak frame time", (stats.peak / 1000).toFixed(2) + " ms", "Frame " + (peakAt + 1)],
-    ["Over budget", ((late * 100) / times.length).toFixed(1) + "%", late + " of " + times.length + " frames"],
+    [
+      "Peak frame time",
+      (stats.peak / 1000).toFixed(2) + " ms",
+      "Frame " + (peakAt + 1),
+    ],
+    [
+      "Over budget",
+      ((late * 100) / times.length).toFixed(1) + "%",
+      late + " of " + times.length + " frames",
+    ],
   ];
   if (!active) return null;
   return (
     <div className="world-session">
-      <header className="circuit-hero">
-        <WorldArt theme={game.theme} />
-        <div className="circuit-copy">
-          <span className="lab-kicker">
-            <Icon name="gamepad" size={20} /> {game.subtitle}
-          </span>
-          <h2 className={game.title.length > 21 ? "world-long" : ""}>{game.title}</h2>
-          <p>
-            {game.id === "pbz"
-              ? "Explore frame pacing or inspect your saved graphics on the local app."
-              : "Explore your frame times and solve a C++ challenge."}
-          </p>
-          <div className="circuit-actions">
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                const quest = document.getElementById("lab-quest");
-                quest?.scrollIntoView({
-                  block: "center",
-                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                    ? "instant"
-                    : "smooth",
-                });
-                quest?.querySelector("input")?.focus({ preventScroll: true });
-              }}
-            >
-              Play challenge
-            </button>
-            <button className="btn" disabled={busy} onClick={() => fileInput.current?.click()}>
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" />
-              </svg>
-              {busy ? "Reading…" : "Import CSV"}
-            </button>
-          </div>
-          <input
-            ref={fileInput}
-            hidden
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void load(file);
+      <HardwareMonitor />
+      <header className="performance-header">
+        <h2>{game.title}</h2>
+        <div className="circuit-actions">
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              setPanel("analysis");
+              const quest = document.getElementById("lab-quest");
+              quest?.scrollIntoView({
+                block: "center",
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "instant"
+                  : "smooth",
+              });
+              quest?.querySelector("input")?.focus({ preventScroll: true });
             }}
-          />
-        </div>
-        <button
-          className="lab-motion"
-          aria-label={paused ? "Resume animation" : "Pause animation"}
-          title={paused ? "Resume animation" : "Pause animation"}
-          onClick={toggle}
-        >
-          {paused ? (
-            <Icon name="play" />
-          ) : (
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-              <path d="M3 2h3v12H3zm7 0h3v12h-3z" />
+          >
+            Play challenge
+          </button>
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" />
             </svg>
-          )}
-        </button>
+            {busy ? "Reading…" : "Import CSV"}
+          </button>
+        </div>
+        <input
+          ref={fileInput}
+          hidden
+          type="file"
+          accept=".csv,text/csv"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void load(file);
+          }}
+        />
       </header>
       <div className="world-tools" role="group" aria-label="Game tools">
         {[
@@ -403,7 +355,11 @@ function WorldSession({
           ["history", "Run history"],
           ...(game.id === "pbz" ? [["device", "This PC"]] : []),
         ].map(([key, label]) => (
-          <button key={key} aria-pressed={panel === key} onClick={() => setPanel(key)}>
+          <button
+            key={key}
+            aria-pressed={panel === key}
+            onClick={() => setPanel(key)}
+          >
             {label}
           </button>
         ))}
@@ -420,15 +376,22 @@ function WorldSession({
         />
       )}
       {panel === "compare" && (
-        <section className="card lab-compare p-5 sm:p-6" aria-labelledby="compare-title">
+        <section
+          className="card lab-compare p-5 sm:p-6"
+          aria-labelledby="compare-title"
+        >
           <div className="lab-compare-head">
             <div>
               <h2 id="compare-title" className="font-display text-2xl">
                 Compare two runs
               </h2>
-              <p id="compare-target" className="mt-1 text-sm text-[var(--muted)]">
-                Run A is {name} ({fileTrace ? "local CSV" : "synthetic demo"}). Both runs use the {target} FPS
-                target ({budget} µs). Run B stays in this tab.
+              <p
+                id="compare-target"
+                className="mt-1 text-sm text-[var(--muted)]"
+              >
+                Run A is {name} ({fileTrace ? "local CSV" : "synthetic demo"}).
+                Both runs use the {target} FPS target ({budget} µs). Run B stays
+                in this tab.
               </p>
             </div>
             <button
@@ -454,7 +417,10 @@ function WorldSession({
           />
           {compareError && (
             <p role="alert" className="mt-3 text-sm text-[var(--warn)]">
-              {compareError} {runB ? "Run A and the current run B are unchanged." : "Run A is unchanged."}
+              {compareError}{" "}
+              {runB
+                ? "Run A and the current run B are unchanged."
+                : "Run A is unchanged."}
             </p>
           )}
           {runB && compared ? (
@@ -474,7 +440,9 @@ function WorldSession({
               </div>
               <div className="lab-compare-scroll">
                 <table>
-                  <caption className="sr-only">Run A compared with run B at {target} FPS</caption>
+                  <caption className="sr-only">
+                    Run A compared with run B at {target} FPS
+                  </caption>
                   <thead>
                     <tr>
                       <th scope="col">Metric</th>
@@ -492,8 +460,16 @@ function WorldSession({
                     </tr>
                     <tr>
                       <th scope="row">1% low FPS</th>
-                      <td>{compared.low.a === null ? "—" : fpsText(compared.low.a)}</td>
-                      <td>{compared.low.b === null ? "—" : fpsText(compared.low.b)}</td>
+                      <td>
+                        {compared.low.a === null
+                          ? "—"
+                          : fpsText(compared.low.a)}
+                      </td>
+                      <td>
+                        {compared.low.b === null
+                          ? "—"
+                          : fpsText(compared.low.b)}
+                      </td>
                       <td>{compared.low.label}</td>
                     </tr>
                     <tr>
@@ -514,8 +490,9 @@ function WorldSession({
             </>
           ) : (
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Import a second CSV to compare it with this chart. A file that cannot be read leaves run A in
-              place. Clearing run B also leaves run A in place.
+              Import a second CSV to compare it with this chart. A file that
+              cannot be read leaves run A in place. Clearing run B also leaves
+              run A in place.
             </p>
           )}
         </section>
@@ -537,7 +514,13 @@ function WorldSession({
                 setError("");
               }}
             >
-              <svg width="44" height="32" viewBox="0 0 60 40" fill="none" aria-hidden="true">
+              <svg
+                width="44"
+                height="32"
+                viewBox="0 0 60 40"
+                fill="none"
+                aria-hidden="true"
+              >
                 <path
                   d={
                     [
@@ -560,7 +543,10 @@ function WorldSession({
         </div>
         <label className="lab-target">
           Target
-          <select value={target} onChange={(e) => setTarget(Number(e.target.value))}>
+          <select
+            value={target}
+            onChange={(e) => setTarget(Number(e.target.value))}
+          >
             {[30, 60, 90, 120, 144].map((v) => (
               <option key={v} value={v}>
                 {v} FPS
@@ -624,7 +610,10 @@ function WorldSession({
                   : "Practice data only. Import a CSV for actual gameplay results."}
               </p>
             </div>
-            <button className="btn btn-sm" onClick={() => setStart(Math.floor(peakAt / WINDOW) * WINDOW)}>
+            <button
+              className="btn btn-sm"
+              onClick={() => setStart(Math.floor(peakAt / WINDOW) * WINDOW)}
+            >
               Jump to peak
             </button>
           </div>
@@ -638,7 +627,9 @@ function WorldSession({
           />
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
             <p className="text-sm text-[var(--muted)]">
-              {times.length > WINDOW ? "Select a section to practice." : "Practicing the full capture."}
+              {times.length > WINDOW
+                ? "Select a section to practice."
+                : "Practicing the full capture."}
             </p>
             <div className="flex items-center gap-3">
               <button
@@ -671,19 +662,26 @@ function WorldSession({
         />
       </div>
       <details className="mt-5 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
-        <summary className="cursor-pointer">CSV format, privacy and FPS calculations</summary>
+        <summary className="cursor-pointer">
+          CSV format, privacy and FPS calculations
+        </summary>
         <p className="mt-2">
-          Use one positive interval in milliseconds per row, or a comma-separated capture with one timing
-          column named FrameTimeMs, Frame Time (ms), FrameTime, MsBetweenPresents or MsBetweenDisplayChange.
-          Limit 5 MiB and 100,000 frames. The file stays in this tab and clears on reload.
+          Use one positive interval in milliseconds per row, or a
+          comma-separated capture with one timing column named FrameTimeMs,
+          Frame Time (ms), FrameTime, MsBetweenPresents or
+          MsBetweenDisplayChange. Limit 5 MiB and 100,000 frames. The file stays
+          in this tab and clears on reload.
         </p>
         <p className="mt-2">
-          FPS measures the selected stream. Intervals alone cannot distinguish rendered and generated frames.
-          Average FPS is the reciprocal of mean frame time in seconds. The 1% low uses the slowest 1% of
-          intervals, rounded up to a whole frame, and stays unavailable below 100 frames. Samples round to the
-          nearest microsecond and the budget rounds down. A second CSV is compared with the chart at the same
-          target. Higher FPS is a higher rate. A longer peak is a slower frame. Over budget is the share of
-          late frames, shown as a relative change and as percentage points.
+          FPS measures the selected stream. Intervals alone cannot distinguish
+          rendered and generated frames. Average FPS is the reciprocal of mean
+          frame time in seconds. The 1% low uses the slowest 1% of intervals,
+          rounded up to a whole frame, and stays unavailable below 100 frames.
+          Samples round to the nearest microsecond and the budget rounds down. A
+          second CSV is compared with the chart at the same target. Higher FPS
+          is a higher rate. A longer peak is a slower frame. Over budget is the
+          share of late frames, shown as a relative change and as percentage
+          points.
         </p>
       </details>
     </div>

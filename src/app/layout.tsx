@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./gaming/gaming.css";
+import "./gaming/console.css";
 import { Nav } from "@/components/Nav";
 import { AutoSync } from "@/components/AutoSync";
 import { CommandMenu } from "@/components/CommandMenu";

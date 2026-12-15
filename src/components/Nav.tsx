@@ -29,6 +29,7 @@ export function Nav() {
   const atRisk = game.ready && game.streak > 0 && game.today === 0;
   const lit = game.ready && game.streak > 0 && game.today > 0;
 
+  if (pathname === "/gaming") return null;
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-[var(--line)] bg-[rgba(7,9,13,0.78)] backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-[1680px] items-center gap-2 px-3 sm:gap-3 sm:px-4">

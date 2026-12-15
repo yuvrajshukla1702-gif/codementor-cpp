@@ -2,7 +2,7 @@ import { GamingLab } from "./GamingLab";
 
 export const metadata = {
   title: "Gaming Lab",
-  description: "Explore frame pacing, then solve a C++ arrays challenge using frame times.",
+  description: "Browse your games, play in the arcade and compare performance.",
 };
 
 export default function GamingPage() {

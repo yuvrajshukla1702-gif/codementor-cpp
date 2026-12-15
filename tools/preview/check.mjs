@@ -1,11 +1,15 @@
 import { JSDOM, VirtualConsole } from "jsdom";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const html = fs.readFileSync(new URL("../../.next/preview/index.html", import.meta.url), "utf8");
+const html = fs.readFileSync(
+  new URL("../../.next/preview/index.html", import.meta.url),
+  "utf8",
+);
 const vc = new VirtualConsole();
 let errors = [];
 vc.on("jsdomError", (e) => {
-  if (!/parse CSS|Not implemented/.test(e.message)) errors.push(e.message.slice(0, 200));
+  if (!/parse CSS|Not implemented/.test(e.message))
+    errors.push(e.message.slice(0, 200));
 });
 vc.on("error", (e) => errors.push(String(e).slice(0, 130)));
 const dom = new JSDOM(html, {
@@ -26,7 +30,11 @@ const dom = new JSDOM(html, {
         observe() {}
         disconnect() {}
       },
-      matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+      matchMedia: () => ({
+        matches: false,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
       scrollTo() {},
     });
   },
@@ -38,11 +46,11 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
   await wait();
   for (const [key, txt] of [
     ["/", "memorise"],
-    ["/gaming", "Synthetic demo"],
+    ["/gaming", "My games"],
     ["/practice/smooth-streak", "Longest Smooth Streak"],
     ["/practice", "Longest Smooth Streak"],
     ["/learn", "DSA"],
-    ["/gaming", "Jump to peak"],
+    ["/gaming", "My games"],
   ]) {
     w.location.hash = key;
     await wait();
@@ -58,7 +66,10 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
     await wait();
   };
   const input = async (field, value) => {
-    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set.call(field, value);
+    Object.getOwnPropertyDescriptor(
+      w.HTMLInputElement.prototype,
+      "value",
+    ).set.call(field, value);
     field.dispatchEvent(new w.Event("input", { bubbles: true }));
     await wait();
   };
@@ -66,14 +77,31 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
     await navigate('[data-world="' + theme + '"]');
     assert.equal(q(".gaming-hub").dataset.theme, theme);
   };
-  await world("solar");
-  assert.ok(q(".world-ship"));
-  await world("polar");
-  assert.ok(q(".world-aurora"));
-  await world("neon");
-  assert.ok(q(".circuit-car"));
+  const home = () => navigate(".deck-nav nav button:first-child");
+  const tools = () => navigate(".deck-nav nav button:nth-child(2)");
+  const close = () => navigate(".deck-modal-head button");
+  for (const key of ["solar", "blocks", "polar", "neon", "moon"]) {
+    await world(key);
+    assert.match(
+      q(".selected-landscape").style.backgroundImage,
+      new RegExp(key + "[.]webp"),
+    );
+  }
+  await navigate(".deck-actions button");
+  assert.match(q("dialog").textContent, /blocked/i);
+  await close();
+  await navigate(".fave");
+  await navigate(".deck-filters button:last-child");
+  assert.equal(d.querySelectorAll(".deck-strip button").length, 1);
+  await navigate(".fave");
+  await navigate(".find-game");
+  await input(q("dialog input"), "solar");
+  await navigate(".deck-results button");
+  await navigate(".deck-actions button");
+  assert.ok(q("dialog canvas"));
+  await close();
   await world("moon");
-  assert.ok(q(".world-lantern"));
+  await tools();
   await navigate(".world-tools button:nth-child(4)");
   assert.ok(q(".lab-game").textContent.includes("Local PC required"));
   await navigate(".world-tools button:nth-child(3)");
@@ -92,13 +120,19 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
   await navigate(".quest-picker button:nth-child(3)");
   assert.ok(q(".lab-quest").textContent.includes("Slowest window"));
   await navigate(".quest-picker button:first-child");
-  await navigate(".world-library .world-row button");
-  await input(q(".world-new input"), "My custom RPG");
-  await navigate(".world-new button");
-  assert.ok(q(".circuit-copy h2").textContent.includes("My custom RPG"));
-  await navigate(".world-list button:first-child");
-  await navigate(".lab-motion");
+  await home();
+  await navigate(".deck-add");
+  await input(q(".deck-form input"), "My custom RPG");
+  await navigate(".deck-form button[type=submit]");
+  assert.ok(q(".deck-copy h1").textContent.includes("My custom RPG"));
+  await navigate(".manage-game");
+  await input(q(".deck-form input"), "My racing game");
+  await navigate(".deck-form button[type=submit]");
+  assert.ok(q(".deck-copy h1").textContent.includes("My racing game"));
+  await navigate(".deck-strip button:first-child");
+  await navigate("[aria-label='Pause animation']");
   assert.equal(q(".gaming-hub").dataset.paused, "true");
+  await tools();
   const first = q(".lab-stats dd").textContent;
   await navigate("[data-run=polar]");
   assert.notEqual(q(".lab-stats dd").textContent, first);
@@ -106,7 +140,13 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
   assert.ok(q(".lab-source").textContent.includes("Solar Drift"));
   const field = q("input[type=file]");
   Object.defineProperty(field, "files", {
-    value: [{ name: "test.csv", size: 33, text: async () => "FrameTimeMs\n12\n14\n22\n13\n17" }],
+    value: [
+      {
+        name: "test.csv",
+        size: 33,
+        text: async () => "FrameTimeMs\n12\n14\n22\n13\n17",
+      },
+    ],
   });
   field.dispatchEvent(new w.Event("change", { bubbles: true }));
   await wait();
@@ -114,14 +154,24 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
   await navigate(".world-tools button:nth-child(2)");
   const second = q(".lab-compare input");
   Object.defineProperty(second, "files", {
-    value: [{ name: "B.csv", size: 10, text: async () => [11, 14, 17].join(String.fromCharCode(10)) }],
+    value: [
+      {
+        name: "B.csv",
+        size: 10,
+        text: async () => [11, 14, 17].join(String.fromCharCode(10)),
+      },
+    ],
   });
   second.dispatchEvent(new w.Event("change", { bubbles: true }));
   await wait();
   assert.ok(q(".lab-compare table"));
+  await home();
   await world("polar");
+  await tools();
   assert.ok(!q(".lab-compare table"));
-  await navigate(".world-list button:first-child");
+  await home();
+  await world("moon");
+  await tools();
   assert.ok(q(".lab-compare table"));
   assert.ok(q(".lab-source strong").textContent.includes("B.csv"));
   await navigate(".world-tools button:first-child");
@@ -134,10 +184,15 @@ const wait = () => new Promise((r) => setTimeout(r, 130));
   await navigate(".circuit-actions button");
   assert.equal(d.activeElement, q("input[type=number]"));
   await navigate(".lab-quest a");
-  assert.ok(d.querySelector("h1").textContent.includes("Longest Smooth Streak"));
+  assert.ok(
+    d.querySelector("h1").textContent.includes("Longest Smooth Streak"),
+  );
   await navigate("nav [data-gaming-link]");
   assert.ok(q(".gaming-hub"));
-  console.log("PASS run selection, pause, upload, switch, clear, focus, practice, return", errors);
+  console.log(
+    "PASS run selection, pause, upload, switch, clear, focus, practice, return",
+    errors,
+  );
   w.close();
   process.exit(errors.length ? 1 : 0);
 })();

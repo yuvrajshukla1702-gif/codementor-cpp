@@ -116,7 +116,7 @@ async function show() {
       </main>
       <CommandMenu />
       <RewardLayer />
-      <footer className="mx-auto max-w-6xl px-4 py-5 text-xs text-[var(--muted)]">{unavailable}</footer>
+      {page !== "/gaming" && <footer className="mx-auto max-w-6xl px-4 py-5 text-xs text-[var(--muted)]">{unavailable}</footer>}
     </div>,
   );
   window.scrollTo(0, 0);

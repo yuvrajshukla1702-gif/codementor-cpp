@@ -1,9 +1,10 @@
-export const themes = ["moon", "neon", "polar", "solar"] as const;
+export const themes = ["moon", "neon", "polar", "solar", "blocks"] as const;
 export type Theme = (typeof themes)[number];
 export type Game = { id: string; title: string; theme: Theme; subtitle: string };
 
 export const games: Game[] = [
-  { id: "pbz", title: "Phantom Blade Zero", theme: "moon", subtitle: "Moonlit pass" },
+  { id: "pbz", title: "Phantom Blade Zero", theme: "moon", subtitle: "Action RPG" },
+  { id:"roblox",title:"Roblox",theme:"blocks",subtitle:"Sandbox" },
   { id: "neon", title: "Neon Circuit", theme: "neon", subtitle: "Midnight racing" },
   { id: "polar", title: "Polar Sprint", theme: "polar", subtitle: "Northern lights" },
   { id: "solar", title: "Solar Drift", theme: "solar", subtitle: "Orbital flight" },

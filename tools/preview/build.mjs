@@ -5,6 +5,7 @@ const __dirname = import.meta.dirname;
 process.chdir(path.resolve(__dirname, "../.."));
 const out = ".next/preview/";
 fs.mkdirSync(out, { recursive: true });
+fs.cpSync("public/games",out+"games",{recursive:true});
 const styles = fs
   .readdirSync(".next/static/css")
   .filter((name) => name.endsWith(".css"))
@@ -41,9 +42,9 @@ async function build() {
       },
     ],
   });
-  const script = res.outputFiles[0].text;
+  const script = res.outputFiles[0].text.replaceAll('"/games/', '"./games/');
   const html =
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CodeMentor C++</title><style>' +
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="cm-static" content="1"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CodeMentor C++</title><style>' +
     css +
     'body{margin:0;background:var(--bg);color:var(--ink)}</style></head><body><div id="root"></div><script>' +
     script.replace(/<\/script/gi, "<\\/script") +
