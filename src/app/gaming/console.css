@@ -1607,6 +1607,45 @@ main:has(> .console) {
   background: #b6e04a;
   box-shadow: 0 0 10px #b6e04a;
 }
+.hw-spotlight {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: #2c3038;
+  border-bottom: 1px solid #2c3038;
+}
+.hw-spotlight article {
+  padding: 16px 18px 14px;
+  background: #14161a;
+}
+.hw-spotlight h3 {
+  color: #9aa1aa;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hw-spotlight strong {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.hw-spotlight article:first-child strong {
+  color: #ffb25a;
+}
+.hw-spotlight article:last-child strong {
+  color: #5ad7c5;
+}
+.hw-spotlight small {
+  display: block;
+  margin-top: 6px;
+  color: #808690;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
 .hw-status {
   display: flex;
   flex-wrap: wrap;
@@ -1693,6 +1732,9 @@ main:has(> .console) {
   overflow: visible;
 }
 @media (max-width: 720px) {
+  .hw-spotlight {
+    grid-template-columns: 1fr;
+  }
   .hw-row {
     flex-direction: column;
   }

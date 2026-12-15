@@ -41,6 +41,15 @@ const channels: Channel[] = [
     aside: () => "Windows thermal zone",
   },
   {
+    key: "fan",
+    label: "Fan speed",
+    color: "#5ad7c5",
+    unit: "%",
+    floor: 100,
+    value: (sample) => sample.fan,
+    text: (value) => (value === null ? "—" : Math.round(value) + "%"),
+  },
+  {
     key: "cpuclock",
     label: "CPU clock",
     color: "#f0d78c",
@@ -109,15 +118,6 @@ const channels: Channel[] = [
     floor: 1000,
     value: (sample) => sample.memMHz,
     text: (value) => (value === null ? "—" : Math.round(value) + " MHz"),
-  },
-  {
-    key: "fan",
-    label: "Fan speed",
-    color: "#5ad7c5",
-    unit: "%",
-    floor: 100,
-    value: (sample) => sample.fan,
-    text: (value) => (value === null ? "—" : Math.round(value) + "%"),
   },
   {
     key: "power",
@@ -274,6 +274,32 @@ export function HardwareMonitor() {
         <span className="hw-live" data-on={offline ? "no" : "yes"}>
           {offline ? "Offline" : "Live"}
         </span>
+      </div>
+      <div className="hw-spotlight">
+        <article>
+          <h3>CPU temperature</h3>
+          <strong>
+            {latest?.cpuTempC == null ? "—" : latest.cpuTempC.toFixed(1) + "°C"}
+          </strong>
+          <small>
+            {latest?.cpuMHz == null
+              ? "Windows thermal zone"
+              : "Windows thermal zone · " + Math.round(latest.cpuMHz) + " MHz"}
+          </small>
+        </article>
+        <article>
+          <h3>Fan speed</h3>
+          <strong>{latest ? fan.label : "—"}</strong>
+          <small>
+            {fan.mode === "rpm"
+              ? "Cooling fan"
+              : fan.mode === "pct"
+                ? "Graphics fan"
+                : latest?.fanState === "running"
+                  ? "Fan is on. This laptop does not publish RPM."
+                  : "Waiting for a speed reading"}
+          </small>
+        </article>
       </div>
       {!offline && latest && (
         <p className="hw-status" data-heat={climate?.level ?? "ok"}>
